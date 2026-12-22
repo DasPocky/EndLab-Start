@@ -6,6 +6,7 @@
  * umziehen; diese Startseite bekommt sie nie zu sehen.
  */
 import { DATEIEN } from "./dateien.js";
+import { anbieterAus, RECHTLICHES, rechtsseite } from "./rechtliches.js";
 
 /** Startseite selbst als App installierbar? Aus: jedes Projekt ist seine eigene App. */
 export const INSTALL = false;
@@ -78,8 +79,11 @@ export function page(install = INSTALL) {
   .install[hidden], .install button[hidden] { display:none; }
   .install button { display:block; width:100%; min-height:44px; margin-top:8px; border:0; border-radius:999px; background:var(--ice);
                     color:var(--navy); font:700 1rem Sora, sans-serif; cursor:pointer; }
-  footer { margin-top:auto; padding:32px 0 calc(20px + env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:center;
+  footer { margin-top:auto; padding:32px 0 calc(20px + env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center;
            justify-content:center; color:var(--muted); font-size:.85rem; }
+  footer nav { display:flex; gap:4px; }
+  footer a { color:inherit; padding:10px 8px; }
+  footer a:focus-visible { outline:3px solid var(--ice); outline-offset:-2px; border-radius:8px; }
   .logo { width:22px; height:22px; border-radius:7px; background:var(--navy); display:grid; place-items:center; }
   .logo i { width:10px; height:10px; border-radius:50%; background:var(--ice); }
   @media (prefers-color-scheme: dark) { .logo { background:var(--ice); } .logo i { background:var(--navy); } footer b { color:var(--ice); } }
@@ -130,7 +134,7 @@ export function page(install = INSTALL) {
     <button type="button" id="install-button" hidden>EndLab installieren</button>
   </section>` : ""}
 </main>
-<footer><span class="logo" aria-hidden="true"><i></i></span><span>Powered by <b>EndLab</b></span></footer>${install ? `
+<footer><span class="logo" aria-hidden="true"><i></i></span><span>Powered by <b>EndLab</b></span><nav aria-label="Rechtliches"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav></footer>${install ? `
 <script src="/app.js" defer></script>` : ""}
 </body>
 </html>`;
@@ -154,6 +158,12 @@ export default {
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Nicht erlaubt.", { status: 405, headers: { allow: "GET, HEAD" } });
     if (url.pathname === "/") return new Response(request.method === "HEAD" ? null : page(), { headers: PAGE_HEADERS });
+    // Impressum und Datenschutz (src/rechtliches.js)
+    if (Object.hasOwn(RECHTLICHES, url.pathname)) {
+      const anbieter = anbieterAus(env);
+      if (!anbieter) return new Response("Angaben zum Betreiber fehlen gerade.", { status: 503, headers: { "cache-control": "no-store" } });
+      return new Response(request.method === "HEAD" ? null : rechtsseite(url.pathname, anbieter), { headers: PAGE_HEADERS });
+    }
     const file = FILES.includes(url.pathname) ? DATEIEN[url.pathname] : undefined;
     if (file) {
       const headers = new Headers({ "content-type": file.type, "x-content-type-options": "nosniff",

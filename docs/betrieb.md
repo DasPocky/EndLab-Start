@@ -18,7 +18,9 @@ Die Worker leiten von dort auf ihre Unterdomain um.
 ## Cloudflare
 
 - Konto EndLab, Worker `endlab-start`, Konto-ID in `wrangler.jsonc`.
-- Keine Datenbank, kein Speicher, keine Worker-Secrets. Eigene Dateien
+- Keine Datenbank, kein Speicher. Ein Secret: `ANBIETER`, die Betreiberangaben
+  für Impressum und Datenschutz als JSON (`name`, `strasse`, `ort`, `mail`,
+  `aufsicht`). Fehlt es, antworten beide Seiten mit 503. Eigene Dateien
   (Manifest, Service Worker, Icons) liegen im Code (`src/dateien.js`).
 - `workers_dev` ist aus; `preview_urls` ist an, damit Vorschauen eine
   `workers.dev`-Adresse bekommen. Die Live-Seite gibt es nur unter endlab.de.
