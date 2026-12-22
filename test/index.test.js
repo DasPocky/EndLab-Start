@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import worker, { FILES, INSTALL, page, PROJECTS } from "../src/index.js";
+import { RECHTLICHES } from "../src/rechtliches.js";
 
 /** Dateien wie die Bindung ASSETS: aus public/ */
 const env = {
@@ -82,4 +83,30 @@ test("Unbekannte Pfade gehen zur Startseite, nur GET/HEAD", async () => {
   assert.equal(res.status, 302);
   assert.equal(res.headers.get("location"), "https://endlab.de/");
   assert.equal((await get("https://endlab.de/", { method: "POST" })).status, 405);
+});
+
+const ANBIETER = { name: "Erika <b>Muster", strasse: "Musterweg 1", ort: "12345 Musterstadt", mail: "kontakt@example.org", aufsicht: "Musterbehörde" };
+const mit = (wert) => ({ ...env, ANBIETER: wert });
+
+test("Impressum und Datenschutz: verlinkt, mit Betreiberangaben, ohne Skripte", async () => {
+  const start = await (await get("https://endlab.de/")).text();
+  for (const pfad of Object.keys(RECHTLICHES)) {
+    assert.ok(start.includes(`href="${pfad}"`), pfad);
+    const res = await worker.fetch(new Request(`https://endlab.de${pfad}`), mit(JSON.stringify(ANBIETER)));
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-security-policy"), /script-src 'self'/);
+    const html = await res.text();
+    assert.ok(html.includes(`<h1>${RECHTLICHES[pfad]}</h1>`));
+    for (const wert of ["Erika &lt;b&gt;Muster", ANBIETER.strasse, ANBIETER.ort, `mailto:${ANBIETER.mail}`]) assert.ok(html.includes(wert), wert);
+    assert.ok(!html.includes("<script") && !html.includes("undefined"));
+  }
+  assert.equal((await get("https://endlab.de/constructor")).status, 302, "nur echte Seiten");
+});
+
+test("Ohne vollständige Betreiberangaben keine halbe Seite", async () => {
+  for (const wert of [undefined, "", "kein json", "null", JSON.stringify({ ...ANBIETER, ort: " " })]) {
+    const res = await worker.fetch(new Request("https://endlab.de/impressum"), mit(wert));
+    assert.equal(res.status, 503, String(wert));
+    assert.equal(res.headers.get("cache-control"), "no-store");
+  }
 });
